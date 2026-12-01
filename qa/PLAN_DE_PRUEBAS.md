@@ -37,9 +37,16 @@
   - CP-CRUD-01: Validación de campos requeridos y tipos de datos (422 Unprocessable Entity).
   - CP-CRUD-02: Ciclo completo CREATE (201) -> READ (200) -> UPDATE (200) -> DELETE (200) -> READ AFTER DELETE (404).
   - CP-CRUD-03: Protección de integridad referencial: rechazo de eliminación de productos con histórico de movimientos o lotes (409 Conflict).
+- **Kardex de movimientos (`MovementApiTest`):**
+  - CP-MOV-01: Registro de una entrada con varias líneas del mismo producto y actualización agregada del stock.
+  - CP-MOV-02: Rechazo de una salida cuya cantidad acumulada supera las existencias, sin crear el movimiento ni modificar el stock.
+  - CP-MOV-03: Rechazo de cantidades iguales o inferiores a cero con respuesta 422.
+- **Interfaz de movimientos (`movimientos/index.blade.php`):**
+  - CP-UI-MOV-01: Inicio de sesión por API, registro de entrada o salida y visualización del resultado en el Kardex.
+  - CP-UI-MOV-02: Mensajes claros ante credenciales inválidas, validaciones de API, errores de red y expiración del token.
 
 ---
 
 ## 3. Estrategia de Ejecución y Criterios de Aceptación
-- **Criterio de salida:** 100% de las pruebas automatizadas en PHPUnit deben pasar sin errores ni advertencias (`OK (13 tests, 67 assertions)`).
+- **Criterio de salida:** 100% de las pruebas automatizadas en PHPUnit deben pasar sin errores ni advertencias.
 - **Seguridad:** Ninguna consulta SQL debe presentar vulnerabilidades de inyección SQL ni filtrado de contraseñas en texto claro.

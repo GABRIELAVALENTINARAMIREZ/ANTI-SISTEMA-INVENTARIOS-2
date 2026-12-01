@@ -7,6 +7,7 @@ use App\Models\Producto;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 class MovimientoApiController extends BaseApiController
@@ -71,22 +72,36 @@ class MovimientoApiController extends BaseApiController
 
         try {
             $totalCOP = 0;
+            $cantidadesPorProducto = collect($detalles)
+                ->groupBy(fn ($item) => (int) $item['id_producto'])
+                ->map(fn ($items) => $items->sum('cantidad'));
+            $productos = Producto::whereIn('id_producto', $cantidadesPorProducto->keys())
+                ->orderBy('id_producto')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id_producto');
 
-            // Pre-validar existencia y stock para salidas
+            foreach ($cantidadesPorProducto as $idProducto => $cantidadSolicitada) {
+                $producto = $productos->get($idProducto);
+                if (! $producto) {
+                    DB::rollBack();
+
+                    return $this->respuestaError('Uno de los productos indicados ya no está disponible.', 422);
+                }
+
+                if ($tipo === 'salida' && $producto->cantidad < $cantidadSolicitada) {
+                    DB::rollBack();
+
+                    return $this->respuestaError(
+                        "Stock insuficiente para '{$producto->nombre}'. Disponible: {$producto->cantidad} {$producto->unidad_medida}, Solicitado: {$cantidadSolicitada}",
+                        422
+                    );
+                }
+            }
+
             foreach ($detalles as $item) {
                 $subtotal = $item['cantidad'] * $item['costo_unitario'];
                 $totalCOP += $subtotal;
-
-                if ($tipo === 'salida') {
-                    $producto = Producto::lockForUpdate()->find($item['id_producto']);
-                    if ($producto->cantidad < $item['cantidad']) {
-                        DB::rollBack();
-                        return $this->respuestaError(
-                            "Stock insuficiente para '{$producto->nombre}'. Disponible: {$producto->cantidad} {$producto->unidad_medida}, Solicitado: {$item['cantidad']}",
-                            422
-                        );
-                    }
-                }
             }
 
             // Crear cabecera de movimiento
@@ -100,20 +115,21 @@ class MovimientoApiController extends BaseApiController
                 'fecha' => now(),
             ]);
 
-            // Insertar detalles y actualizar stock de productos
+            // Insertar detalles y actualizar el stock una vez por producto.
             foreach ($detalles as $item) {
                 $movimiento->detalles()->create([
                     'id_producto' => $item['id_producto'],
                     'cantidad' => $item['cantidad'],
                     'costo_unitario' => $item['costo_unitario'],
                 ]);
+            }
 
-                // Actualizar stock de forma atómica
-                $producto = Producto::find($item['id_producto']);
+            foreach ($cantidadesPorProducto as $idProducto => $cantidad) {
+                $producto = $productos->get($idProducto);
                 if ($tipo === 'entrada') {
-                    $producto->increment('cantidad', $item['cantidad']);
+                    $producto->increment('cantidad', $cantidad);
                 } else {
-                    $producto->decrement('cantidad', $item['cantidad']);
+                    $producto->decrement('cantidad', $cantidad);
                 }
             }
 
@@ -124,7 +140,11 @@ class MovimientoApiController extends BaseApiController
             return $this->respuestaExito($movimiento, 'Movimiento de inventario procesado exitosamente', 201);
         } catch (\Throwable $e) {
             DB::rollBack();
-            return $this->respuestaError('Error interno al registrar el movimiento: '.$e->getMessage(), 500);
+            Log::error('Error interno al registrar un movimiento de inventario.', [
+                'exception' => $e,
+            ]);
+
+            return $this->respuestaError('No fue posible registrar el movimiento. Inténtelo nuevamente.', 500);
         }
     }
 
@@ -135,7 +155,7 @@ class MovimientoApiController extends BaseApiController
     {
         $movimiento = Movimiento::with(['usuario', 'proveedor', 'detalles.producto'])->find($id);
 
-        if (!$movimiento) {
+        if (! $movimiento) {
             return $this->respuestaError('Movimiento no encontrado', 404);
         }
 

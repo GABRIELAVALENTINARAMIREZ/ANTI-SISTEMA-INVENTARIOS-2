@@ -68,7 +68,7 @@ Crea la base de datos `sistema_inventarios` si aún no existe:
 Abre en tu navegador: [http://localhost:8000](http://localhost:8000).
 
 ### 8. Ejecutar la Suite de Pruebas Automatizadas (PHPUnit)
-El proyecto cuenta con una suite completa de pruebas unitarias y de integración (13 pruebas, 67 aserciones) que validan autenticación, RBAC, validaciones de entrada y operaciones CRUD:
+El proyecto cuenta con pruebas unitarias y de integración para autenticación, RBAC, validaciones de entrada, operaciones CRUD y registro transaccional de movimientos:
 ```powershell
 & "C:\xampp\php\php.exe" vendor\bin\phpunit
 ```
@@ -108,6 +108,10 @@ El sistema expone una API completa bajo el prefijo `/api/v1` con autenticación 
 - **CRUD Recetas**: `GET/POST /api/v1/recetas`, `GET/PUT/DELETE /api/v1/recetas/{id}`.
 
 Consulta la guía completa de consumo en [`documentacion/api_rest_endpoints.md`](file:///c:/Sistema%20Dee%20Inventario/SISTEMA-INVENTARIOS/ANTI-SISTEMA-INVENTARIOS-2/documentacion/api_rest_endpoints.md) y la especificación OpenAPI en [`documentacion/openapi_sistema_inventarios.yaml`](file:///c:/Sistema%20Dee%20Inventario/SISTEMA-INVENTARIOS/ANTI-SISTEMA-INVENTARIOS-2/documentacion/openapi_sistema_inventarios.yaml).
+
+### Interfaz de movimientos de inventario
+
+En **Movimientos**, el usuario puede iniciar sesión contra la API y registrar entradas, salidas o mermas con varias líneas de producto. El formulario envía los datos a `POST /api/v1/movimientos`, muestra errores de validación y actualiza el Kardex después de una respuesta exitosa. El token Bearer solo se conserva en `sessionStorage` de la pestaña y se revoca al cerrar sesión; las demás vistas mantienen su comportamiento actual.
 
 ---
 
