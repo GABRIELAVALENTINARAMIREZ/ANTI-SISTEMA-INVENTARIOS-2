@@ -42,6 +42,9 @@ class Lote extends Model
 
     public function getEstadoAttribute()
     {
+        if (!$this->fecha_vencimiento) {
+            return 'vigente';
+        }
         $hoy = now()->startOfDay();
         $vencimiento = $this->fecha_vencimiento->startOfDay();
         $diasDiferencia = $hoy->diffInDays($vencimiento, false);

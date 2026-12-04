@@ -67,6 +67,7 @@
     --gama-bg-canvas: #f8fafc;
     --gama-surface-white: #ffffff;
     --gama-border-hairline: #e2e8f0;
+    --gama-border-subtle: #cbd5e1;
     --gama-border-strong: #0f172a;
     --gama-text-main: #0f172a;
     --gama-text-muted: #64748b;
@@ -92,6 +93,12 @@ h1, h2, h3, h4, .masthead-title, .display-num {
 .sidebar {
     background: var(--gama-sidebar-bg) !important;
     border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+@media (min-width: 768px) {
+    .sidebar {
+        min-height: 100vh;
+    }
 }
 
 .sidebar .brand-masthead {
@@ -300,10 +307,25 @@ h1, h2, h3, h4, .masthead-title, .display-num {
     border-right: none;
     font-size: 13px;
     color: var(--gama-text-muted);
+    transition: border-color 0.15s ease;
 }
 
 .input-group .form-control {
     border-left: none;
+}
+
+.input-group:focus-within .input-group-text,
+.input-group:focus-within .form-control {
+    border-color: var(--gama-dark) !important;
+}
+
+.input-group:has(.is-invalid) .input-group-text,
+.input-group:has(.is-invalid) .form-control {
+    border-color: var(--gama-primary) !important;
+}
+
+.btn-outline-warning.text-dark:hover {
+    color: #0f172a !important;
 }
 
 /* 8. BADGES Y ETIQUETAS - RADIUS 2px, SHARP, COMPACT */
@@ -379,7 +401,92 @@ h1, h2, h3, h4, .masthead-title, .display-num {
     margin: var(--spacing-20) 0;
 }
 
-/* 12. RESPONSIVIDAD Y AJUSTES MÓVILES */
+/* 12. MODALES, TOASTS Y ESTADOS DE VALIDACIÓN */
+.modal-content {
+    border-radius: var(--radius-cards) !important;
+    border: 1px solid var(--gama-border-strong) !important;
+    box-shadow: none !important;
+}
+
+.modal-header {
+    border-bottom: 1px solid var(--gama-border-hairline) !important;
+    border-radius: 0 !important;
+    padding: 14px 18px !important;
+}
+
+.modal-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--gama-dark);
+}
+
+.modal-footer {
+    border-top: 1px solid var(--gama-border-hairline) !important;
+    border-radius: 0 !important;
+    padding: 12px 18px !important;
+    background-color: var(--gama-bg-canvas);
+}
+
+.gama-toast-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1090;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 380px;
+}
+
+.gama-toast {
+    border-radius: var(--radius-buttons) !important;
+    border: 1px solid var(--gama-border-hairline);
+    border-left-width: 4px !important;
+    background-color: var(--gama-surface-white);
+    box-shadow: none !important;
+    font-family: var(--font-ui);
+    font-size: 13px;
+}
+
+.form-label {
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--gama-text-muted);
+    margin-bottom: 4px;
+}
+
+.form-control.is-invalid,
+.form-select.is-invalid {
+    border-color: var(--gama-primary) !important;
+    background-image: none !important;
+}
+
+.invalid-feedback {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gama-primary);
+}
+
+.btn-action-group .btn {
+    padding: 3px 8px !important;
+    font-size: 11px !important;
+}
+
+.auth-hero-image {
+    object-fit: cover;
+    height: 100%;
+    min-height: 440px;
+    width: 100%;
+    border-radius: 0 !important;
+}
+
+/* 13. RESPONSIVIDAD Y AJUSTES MÓVILES */
 @media (max-width: 768px) {
     .page-headline {
         font-size: 18px;
@@ -389,5 +496,10 @@ h1, h2, h3, h4, .masthead-title, .display-num {
     }
     .stat-metric-number {
         font-size: 26px;
+    }
+    .gama-toast-container {
+        left: 12px;
+        right: 12px;
+        max-width: none;
     }
 }

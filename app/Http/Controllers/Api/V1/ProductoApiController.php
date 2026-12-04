@@ -3,12 +3,17 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Models\Producto;
+use App\Services\InventarioBusinessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
 class ProductoApiController extends BaseApiController
 {
+    public function __construct(private readonly InventarioBusinessService $servicio)
+    {
+    }
+
     /**
      * Listar productos con filtros y relaciones.
      */
@@ -16,34 +21,29 @@ class ProductoApiController extends BaseApiController
     {
         $query = Producto::with(['categoria', 'proveedor', 'ubicacion']);
 
-        // Filtro por categoría
         if ($request->filled('id_categoria')) {
             $query->where('id_categoria', $request->input('id_categoria'));
         }
 
-        // Filtro por proveedor
         if ($request->filled('id_proveedor')) {
             $query->where('id_proveedor', $request->input('id_proveedor'));
         }
 
-        // Filtro por ubicación
         if ($request->filled('id_ubicacion')) {
             $query->where('id_ubicacion', $request->input('id_ubicacion'));
         }
 
-        // Filtro por estado de stock
         if ($request->filled('estado')) {
             $estado = $request->input('estado');
             if ($estado === 'agotado') {
                 $query->where('cantidad', '<=', 0);
-            } elseif ($estado === 'bajo_stock') {
+            } elseif ($estado === 'bajo_stock' || $estado === 'bajo') {
                 $query->whereColumn('cantidad', '<=', 'stock_minimo')->where('cantidad', '>', 0);
             } elseif ($estado === 'disponible') {
                 $query->whereColumn('cantidad', '>', 'stock_minimo');
             }
         }
 
-        // Búsqueda por nombre o código (consulta parametrizada)
         if ($request->filled('buscar')) {
             $termino = trim($request->input('buscar'));
             $query->where(function ($q) use ($termino) {
@@ -52,7 +52,7 @@ class ProductoApiController extends BaseApiController
             });
         }
 
-        $perPage = (int) $request->input('por_pagina', 20);
+        $perPage = min(max((int) $request->input('por_pagina', 50), 1), 200);
         $productos = $query->orderBy('nombre', 'asc')->paginate($perPage);
 
         return $this->respuestaExito($productos, 'Catálogo de productos obtenido');
@@ -75,10 +75,21 @@ class ProductoApiController extends BaseApiController
             'stock_minimo' => 'required|numeric|min:0',
             'precio_compra' => 'required|numeric|min:0',
         ], [
+            'codigo.required' => 'El código del producto es obligatorio.',
             'codigo.unique' => 'El código ingresado ya está asignado a otro producto.',
+            'nombre.required' => 'El nombre del producto es obligatorio.',
+            'id_categoria.required' => 'Debe seleccionar una categoría.',
             'id_categoria.exists' => 'La categoría seleccionada no existe en la base de datos.',
+            'id_proveedor.required' => 'Debe seleccionar un proveedor.',
             'id_proveedor.exists' => 'El proveedor seleccionado no existe en la base de datos.',
             'id_ubicacion.exists' => 'La ubicación seleccionada no es válida.',
+            'cantidad.required' => 'La cantidad inicial es obligatoria.',
+            'cantidad.min' => 'La cantidad no puede ser negativa.',
+            'unidad_medida.required' => 'La unidad de medida es obligatoria.',
+            'stock_minimo.required' => 'El stock mínimo es obligatorio.',
+            'stock_minimo.min' => 'El stock mínimo no puede ser negativo.',
+            'precio_compra.required' => 'El precio de compra es obligatorio.',
+            'precio_compra.min' => 'El precio de compra no puede ser negativo.',
         ]);
 
         if ($validador->fails()) {
@@ -87,6 +98,14 @@ class ProductoApiController extends BaseApiController
 
         $producto = Producto::create($validador->validated());
         $producto->load(['categoria', 'proveedor', 'ubicacion']);
+
+        $this->servicio->verificarAlertasStock($producto);
+        $this->servicio->registrarAuditoria(
+            $request->user()?->id_usuario,
+            'CREAR_PRODUCTO',
+            'Inventario',
+            "Producto creado: {$producto->codigo} - {$producto->nombre}"
+        );
 
         return $this->respuestaExito($producto, 'Producto creado exitosamente', 201);
     }
@@ -129,6 +148,13 @@ class ProductoApiController extends BaseApiController
             'unidad_medida' => 'sometimes|required|string|max:30',
             'stock_minimo' => 'sometimes|required|numeric|min:0',
             'precio_compra' => 'sometimes|required|numeric|min:0',
+        ], [
+            'codigo.unique' => 'El código ingresado ya está asignado a otro producto.',
+            'id_categoria.exists' => 'La categoría seleccionada no existe.',
+            'id_proveedor.exists' => 'El proveedor seleccionado no existe.',
+            'cantidad.min' => 'La cantidad no puede ser negativa.',
+            'stock_minimo.min' => 'El stock mínimo no puede ser negativo.',
+            'precio_compra.min' => 'El precio de compra no puede ser negativo.',
         ]);
 
         if ($validador->fails()) {
@@ -138,13 +164,21 @@ class ProductoApiController extends BaseApiController
         $producto->update($validador->validated());
         $producto->load(['categoria', 'proveedor', 'ubicacion']);
 
+        $this->servicio->verificarAlertasStock($producto);
+        $this->servicio->registrarAuditoria(
+            $request->user()?->id_usuario,
+            'ACTUALIZAR_PRODUCTO',
+            'Inventario',
+            "Producto actualizado: {$producto->codigo} - {$producto->nombre}"
+        );
+
         return $this->respuestaExito($producto, 'Producto actualizado correctamente');
     }
 
     /**
      * Eliminar un producto protegiendo la integridad referencial.
      */
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
         $producto = Producto::find($id);
 
@@ -152,7 +186,6 @@ class ProductoApiController extends BaseApiController
             return $this->respuestaError('Producto no encontrado', 404);
         }
 
-        // Validar si tiene registros históricos vinculados
         if ($producto->detallesMovimiento()->exists() || $producto->detallesReceta()->exists() || $producto->lotes()->exists()) {
             return $this->respuestaError(
                 'No se puede eliminar el producto porque tiene movimientos de inventario, recetas o lotes asociados. Considere ajustar su stock a 0.',
@@ -160,7 +193,16 @@ class ProductoApiController extends BaseApiController
             );
         }
 
+        $codigo = $producto->codigo;
+        $nombre = $producto->nombre;
         $producto->delete();
+
+        $this->servicio->registrarAuditoria(
+            $request->user()?->id_usuario,
+            'ELIMINAR_PRODUCTO',
+            'Inventario',
+            "Producto eliminado: {$codigo} - {$nombre}"
+        );
 
         return $this->respuestaExito(null, 'Producto eliminado exitosamente', 200);
     }

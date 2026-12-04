@@ -17,6 +17,7 @@ use App\Http\Controllers\ReportController;
 |--------------------------------------------------------------------------
 */
 
+Route::view('/login', 'auth.login')->name('login');
 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 Route::get('/inventario', [ProductController::class, 'index'])->name('inventario.index');
 Route::get('/categorias', [CategoryController::class, 'index'])->name('categorias.index');

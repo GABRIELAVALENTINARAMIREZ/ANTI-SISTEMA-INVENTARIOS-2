@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Producto;
-use App\Models\Movimiento;
 use App\Models\Categoria;
 use App\Models\Lote;
-use Illuminate\Http\Request;
+use App\Models\Movimiento;
+use App\Models\Notificacion;
+use App\Models\Producto;
 
 class DashboardController extends Controller
 {
@@ -20,20 +20,23 @@ class DashboardController extends Controller
             $lotesProximos = Lote::where('fecha_vencimiento', '<=', now()->addDays(5))
                 ->where('dado_de_baja', false)
                 ->with('producto')
+                ->orderBy('fecha_vencimiento', 'asc')
                 ->take(5)
                 ->get();
             $movimientosRecientes = Movimiento::with(['usuario', 'proveedor'])
                 ->orderBy('fecha', 'desc')
+                ->orderBy('id_movimiento', 'desc')
                 ->take(6)
                 ->get();
+            $notificaciones = Notificacion::orderBy('creada_en', 'desc')->take(6)->get();
         } catch (\Exception $e) {
-            // Fallback cuando la BD aún no ha sido migrada
             $totalProductos = 15;
             $bajoStockCount = 3;
             $agotadosCount = 1;
             $totalCategorias = 8;
             $lotesProximos = collect();
             $movimientosRecientes = collect();
+            $notificaciones = collect();
         }
 
         return view('dashboard', compact(
@@ -42,7 +45,8 @@ class DashboardController extends Controller
             'agotadosCount',
             'totalCategorias',
             'lotesProximos',
-            'movimientosRecientes'
+            'movimientosRecientes',
+            'notificaciones'
         ));
     }
 }

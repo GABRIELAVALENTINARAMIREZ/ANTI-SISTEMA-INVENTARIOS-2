@@ -68,9 +68,9 @@ Crea la base de datos `sistema_inventarios` si aún no existe:
 Abre en tu navegador: [http://localhost:8000](http://localhost:8000).
 
 ### 8. Ejecutar la Suite de Pruebas Automatizadas (PHPUnit)
-El proyecto cuenta con una suite completa de pruebas unitarias y de integración (13 pruebas, 67 aserciones) que validan autenticación, RBAC, validaciones de entrada y operaciones CRUD:
+El proyecto cuenta con una suite completa de pruebas unitarias, funcionales y de integración full-stack (22 pruebas, 213 aserciones) que validan autenticación, RBAC, validaciones de entrada, flujo completo de negocio (Kardex, recetas FEFO, bajas de lote, auditoría, usuarios) e interfaces web:
 ```powershell
-& "C:\xampp\php\php.exe" vendor\bin\phpunit
+& "C:\xampp\php\php.exe" vendor\bin\phpunit --testdox
 ```
 
 ---
@@ -107,7 +107,7 @@ El sistema expone una API completa bajo el prefijo `/api/v1` con autenticación 
 - **CRUD Lotes**: `GET/POST /api/v1/lotes`, `GET/PUT/DELETE /api/v1/lotes/{id}`.
 - **CRUD Recetas**: `GET/POST /api/v1/recetas`, `GET/PUT/DELETE /api/v1/recetas/{id}`.
 
-Consulta la guía completa de consumo en [`documentacion/api_rest_endpoints.md`](file:///c:/Sistema%20Dee%20Inventario/SISTEMA-INVENTARIOS/ANTI-SISTEMA-INVENTARIOS-2/documentacion/api_rest_endpoints.md) y la especificación OpenAPI en [`documentacion/openapi_sistema_inventarios.yaml`](file:///c:/Sistema%20Dee%20Inventario/SISTEMA-INVENTARIOS/ANTI-SISTEMA-INVENTARIOS-2/documentacion/openapi_sistema_inventarios.yaml).
+Consulta la guía completa de consumo en [`documentacion/api_rest_endpoints.md`](file:///c:/Sistema%20Dee%20Inventario/SISTEMA-INVENTARIOS/ANTI-SISTEMA-INVENTARIOS-2/documentacion/api_rest_endpoints.md), la especificación OpenAPI en [`documentacion/openapi_sistema_inventarios.yaml`](file:///c:/Sistema%20Dee%20Inventario/SISTEMA-INVENTARIOS/ANTI-SISTEMA-INVENTARIOS-2/documentacion/openapi_sistema_inventarios.yaml), el manual operativo en [`documentacion/manual_usuario.md`](file:///c:/Sistema%20Dee%20Inventario/SISTEMA-INVENTARIOS/ANTI-SISTEMA-INVENTARIOS-2/documentacion/manual_usuario.md) y el guion de sustentación en [`documentacion/sustentacion_30_minutos.md`](file:///c:/Sistema%20Dee%20Inventario/SISTEMA-INVENTARIOS/ANTI-SISTEMA-INVENTARIOS-2/documentacion/sustentacion_30_minutos.md).
 
 ---
 

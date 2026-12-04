@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Producto;
-use App\Models\Movimiento;
+use App\Models\Auditoria;
 use App\Models\Lote;
-use Illuminate\Http\Request;
+use App\Models\Producto;
 
 class ReportController extends Controller
 {
@@ -14,15 +13,33 @@ class ReportController extends Controller
         try {
             $valorInventario = Producto::selectRaw('SUM(cantidad * precio_compra) as total')->value('total') ?? 0;
             $totalItems = Producto::sum('cantidad');
-            $productosBajoStock = Producto::whereColumn('cantidad', '<=', 'stock_minimo')->get();
-            $lotesVencidos = Lote::where('fecha_vencimiento', '<', now())->where('dado_de_baja', false)->get();
+            $productosBajoStock = Producto::with(['categoria', 'proveedor'])
+                ->whereColumn('cantidad', '<=', 'stock_minimo')
+                ->orderBy('cantidad', 'asc')
+                ->get();
+            $lotesVencidos = Lote::with('producto')
+                ->where('fecha_vencimiento', '<=', now()->addDays(5))
+                ->where('dado_de_baja', false)
+                ->orderBy('fecha_vencimiento', 'asc')
+                ->get();
+            $auditorias = Auditoria::with('usuario')
+                ->orderBy('fecha', 'desc')
+                ->take(15)
+                ->get();
         } catch (\Exception $e) {
-            $valorInventario = 2450000;
-            $totalItems = 720;
+            $valorInventario = 0;
+            $totalItems = 0;
             $productosBajoStock = collect();
             $lotesVencidos = collect();
+            $auditorias = collect();
         }
 
-        return view('reportes.index', compact('valorInventario', 'totalItems', 'productosBajoStock', 'lotesVencidos'));
+        return view('reportes.index', compact(
+            'valorInventario',
+            'totalItems',
+            'productosBajoStock',
+            'lotesVencidos',
+            'auditorias'
+        ));
     }
 }

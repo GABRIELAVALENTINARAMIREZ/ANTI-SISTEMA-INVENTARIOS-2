@@ -53,15 +53,25 @@
 | **Movimientos**| `GET` | `/movimientos` | Todos | Historial de Kardex de entradas/salidas. |
 | **Movimientos**| `GET` | `/movimientos/{id}` | Todos | Consulta el detalle atómico de un movimiento. |
 | **Movimientos**| `POST` | `/movimientos` | Todos | Procesa entrada o salida con ajuste de stock. |
-| **Lotes** | `GET` | `/lotes` | Todos | Trazabilidad y fechas de vencimiento. |
+| **Lotes** | `GET` | `/lotes` | Todos | Trazabilidad y fechas de vencimiento (`?estado=`). |
 | **Lotes** | `POST` | `/lotes` | Administrador, Encargado | Ingresa un lote al almacén. |
-| **Lotes** | `PUT` | `/lotes/{id}` | Administrador, Encargado | Actualiza cantidad o da de baja. |
+| **Lotes** | `PUT`/`PATCH` | `/lotes/{id}` | Administrador, Encargado | Actualiza cantidad, fechas o ubicación. |
+| **Lotes** | `POST` | `/lotes/{id}/baja` | Administrador, Encargado | Da de baja el lote y descuenta merma en Kardex. |
 | **Lotes** | `DELETE`| `/lotes/{id}` | **Solo Administrador** | Elimina registro de lote. |
 | **Recetas** | `GET` | `/recetas` | Todos | Catálogo de recetas del menú con escandallo. |
 | **Recetas** | `GET` | `/recetas/{id}` | Todos | Detalle de ingredientes por receta. |
 | **Recetas** | `POST` | `/recetas` | Administrador, Encargado | Registra receta y sus ingredientes. |
-| **Recetas** | `PUT` | `/recetas/{id}` | Administrador, Encargado | Actualiza precios y tiempos de preparación. |
+| **Recetas** | `PUT`/`PATCH` | `/recetas/{id}` | Administrador, Encargado | Actualiza precios, tiempos e ingredientes. |
+| **Recetas** | `POST` | `/recetas/{id}/preparar` | Todos (Autenticado) | Prepara N porciones y descuenta ingredientes atómicamente (con FEFO en lotes). |
 | **Recetas** | `DELETE`| `/recetas/{id}` | **Solo Administrador** | Elimina receta del catálogo. |
+| **Dashboard** | `GET` | `/dashboard/resumen` | Todos (Autenticado) | KPIs, movimientos recientes, lotes próximos y alertas. |
+| **Catálogos** | `GET` | `/ubicaciones` | Todos (Autenticado) | Lista ubicaciones de bodega y refrigeración. |
+| **Notificaciones** | `GET` | `/notificaciones` | Todos (Autenticado) | Lista alertas de stock bajo y lotes por vencer. |
+| **Notificaciones** | `PATCH` | `/notificaciones/{id}/leer` | Todos (Autenticado) | Marca una notificación como leída. |
+| **Auditoría** | `GET` | `/auditoria` | Administrador, Encargado | Bitácora cronológica de eventos del sistema. |
+| **Usuarios** | `GET` | `/roles` | **Solo Administrador** | Catálogo de roles RBAC del sistema. |
+| **Usuarios** | `GET`/`POST` | `/usuarios` | **Solo Administrador** | Listado y creación de usuarios (hash Bcrypt). |
+| **Usuarios** | `GET`/`PUT`/`DELETE` | `/usuarios/{id}` | **Solo Administrador** | Consulta, edición y borrado seguro de usuarios. |
 
 ---
 
@@ -183,4 +193,32 @@ Si el stock fuera menor a 10 unidades, el endpoint retorna **`422 Unprocessable 
   "exito": false,
   "mensaje": "Stock insuficiente para 'Carne de hamburguesa 150g'. Disponible: 4 porciones, Solicitado: 10"
 }
+```
+
+---
+
+### 3.4. Preparar Receta con Descuento Automático (`POST /recetas/{id}/preparar`)
+Descuenta atómicamente los ingredientes multiplicados por el número de porciones, aplica deducción FEFO sobre lotes activos, registra el movimiento en Kardex y emite alertas si algún insumo baja del mínimo.
+```bash
+curl -X POST http://localhost:8000/api/v1/recetas/1/preparar \
+  -H "Authorization: Bearer <TOKEN>" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "porciones": 4,
+    "observacion": "Comanda #105 turno almuerzo"
+  }'
+```
+
+### 3.5. Dar de Baja un Lote (`POST /lotes/{id}/baja`)
+Marca un lote como dado de baja y registra la merma en Kardex y auditoría:
+```bash
+curl -X POST http://localhost:8000/api/v1/lotes/3/baja \
+  -H "Authorization: Bearer <TOKEN>" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "descontar_stock": true,
+    "observacion": "Vencimiento de vegetales frescos"
+  }'
 ```

@@ -3,14 +3,19 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Models\Movimiento;
-use App\Models\Producto;
+use App\Services\InventarioBusinessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 class MovimientoApiController extends BaseApiController
 {
+    public function __construct(private readonly InventarioBusinessService $servicio)
+    {
+    }
+
     /**
      * Listar movimientos de inventario con filtros de Kardex.
      */
@@ -34,13 +39,14 @@ class MovimientoApiController extends BaseApiController
             $query->whereDate('fecha', '<=', $request->input('fecha_hasta'));
         }
 
-        $movimientos = $query->orderBy('fecha', 'desc')->paginate((int) $request->input('por_pagina', 25));
+        $perPage = min(max((int) $request->input('por_pagina', 50), 1), 200);
+        $movimientos = $query->orderBy('fecha', 'desc')->orderBy('id_movimiento', 'desc')->paginate($perPage);
 
         return $this->respuestaExito($movimientos, 'Historial de movimientos obtenido');
     }
 
     /**
-     * Registrar un movimiento atómico (cabecera + detalle + actualización de stock).
+     * Registrar un movimiento atómico (cabecera + detalle + actualización de stock + auditoría).
      */
     public function store(Request $request): JsonResponse
     {
@@ -48,83 +54,40 @@ class MovimientoApiController extends BaseApiController
             'tipo' => 'required|in:entrada,salida',
             'subtipo' => 'required|string|max:60',
             'id_proveedor' => 'nullable|integer|exists:proveedores,id_proveedor',
-            'observacion' => 'nullable|string',
+            'observacion' => 'nullable|string|max:500',
             'detalles' => 'required|array|min:1',
             'detalles.*.id_producto' => 'required|integer|exists:productos,id_producto',
             'detalles.*.cantidad' => 'required|numeric|gt:0',
             'detalles.*.costo_unitario' => 'required|numeric|min:0',
         ], [
+            'tipo.required' => 'Debe seleccionar el tipo de movimiento (entrada o salida).',
+            'tipo.in' => 'El tipo de movimiento debe ser entrada o salida.',
+            'subtipo.required' => 'Debe especificar el motivo o subtipo del movimiento.',
+            'id_proveedor.exists' => 'El proveedor seleccionado no existe.',
             'detalles.required' => 'Debe incluir al menos un ítem en los detalles del movimiento.',
+            'detalles.min' => 'Debe agregar al menos un producto al movimiento.',
             'detalles.*.id_producto.exists' => 'Uno de los productos indicados no existe en el catálogo.',
+            'detalles.*.cantidad.gt' => 'La cantidad de cada ítem debe ser mayor a cero.',
+            'detalles.*.costo_unitario.min' => 'El costo unitario no puede ser negativo.',
         ]);
 
         if ($validador->fails()) {
             return $this->respuestaError('Datos de movimiento inválidos', 422, $validador->errors());
         }
 
-        $tipo = $request->input('tipo');
-        $detalles = $request->input('detalles');
-        $usuario = $request->user();
-
-        // Transacción de base de datos para garantizar consistencia atómica
-        DB::beginTransaction();
-
         try {
-            $totalCOP = 0;
-
-            // Pre-validar existencia y stock para salidas
-            foreach ($detalles as $item) {
-                $subtotal = $item['cantidad'] * $item['costo_unitario'];
-                $totalCOP += $subtotal;
-
-                if ($tipo === 'salida') {
-                    $producto = Producto::lockForUpdate()->find($item['id_producto']);
-                    if ($producto->cantidad < $item['cantidad']) {
-                        DB::rollBack();
-                        return $this->respuestaError(
-                            "Stock insuficiente para '{$producto->nombre}'. Disponible: {$producto->cantidad} {$producto->unidad_medida}, Solicitado: {$item['cantidad']}",
-                            422
-                        );
-                    }
-                }
-            }
-
-            // Crear cabecera de movimiento
-            $movimiento = Movimiento::create([
-                'tipo' => $tipo,
-                'subtipo' => $request->input('subtipo'),
-                'id_proveedor' => $request->input('id_proveedor'),
-                'id_usuario' => $usuario->id_usuario,
-                'observacion' => $request->input('observacion'),
-                'total_cop' => $totalCOP,
-                'fecha' => now(),
-            ]);
-
-            // Insertar detalles y actualizar stock de productos
-            foreach ($detalles as $item) {
-                $movimiento->detalles()->create([
-                    'id_producto' => $item['id_producto'],
-                    'cantidad' => $item['cantidad'],
-                    'costo_unitario' => $item['costo_unitario'],
-                ]);
-
-                // Actualizar stock de forma atómica
-                $producto = Producto::find($item['id_producto']);
-                if ($tipo === 'entrada') {
-                    $producto->increment('cantidad', $item['cantidad']);
-                } else {
-                    $producto->decrement('cantidad', $item['cantidad']);
-                }
-            }
-
-            DB::commit();
-
-            $movimiento->load(['usuario', 'proveedor', 'detalles.producto']);
+            $movimiento = $this->servicio->aplicarMovimiento(
+                $validador->validated(),
+                $request->user()->id_usuario
+            );
 
             return $this->respuestaExito($movimiento, 'Movimiento de inventario procesado exitosamente', 201);
+        } catch (ValidationException $e) {
+            $primerMensaje = collect($e->errors())->flatten()->first() ?? 'Stock insuficiente para realizar la operación.';
+            return $this->respuestaError($primerMensaje, 422, $e->errors());
         } catch (\Throwable $e) {
-            DB::rollBack();
-            return $this->respuestaError('Error interno al registrar el movimiento: '.$e->getMessage(), 500);
+            Log::error('Error interno al registrar movimiento', ['error' => $e->getMessage()]);
+            return $this->respuestaError('Error interno al procesar el movimiento de inventario.', 500);
         }
     }
 

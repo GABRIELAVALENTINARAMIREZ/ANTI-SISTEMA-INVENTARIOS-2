@@ -15,6 +15,10 @@ Cualquier documento futuro (manuales de usuario, especificaciones de nuevos mód
 | **`seguridad_base_datos.md`** | Políticas de seguridad en base de datos: principio de mínimo privilegio, prevención de SQLi, gestión de credenciales y hashing criptográfico. |
 | **`api_rest_endpoints.md`** | Catálogo completo de endpoints REST v1, matrices de permisos por rol, códigos HTTP y ejemplos con curl. |
 | **`openapi_sistema_inventarios.yaml`** | Especificación estándar OpenAPI 3.0 para importar en Swagger / Postman. |
+| **`srs_sistema_inventarios.md`** | Especificación formal de requerimientos de software (IEEE 830). |
+| **`crud_operaciones_detalle.md`** | Detalle técnico de las operaciones CRUD y validaciones por recurso. |
+| **`manual_usuario.md`** | Guía operativa paso a paso para Administrador, Encargado y Empleado. |
+| **`sustentacion_30_minutos.md`** | Guion minuto a minuto de presentación comercial, demo en vivo y manejo de objeciones (30 min). |
 
 ## Lineamientos para Agregar Nuevos Documentos
 1. Usar formato Markdown (`.md`) estándar.

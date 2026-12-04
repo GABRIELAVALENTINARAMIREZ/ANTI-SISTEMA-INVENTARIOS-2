@@ -3,23 +3,38 @@ PHPUnit 10.5.67 by Sebastian Bergmann and contributors.
 Runtime:       PHP 8.2.12
 Configuration: C:\Sistema Dee Inventario\SISTEMA-INVENTARIOS\ANTI-SISTEMA-INVENTARIOS-2\phpunit.xml
 
-.............                                                     13 / 13 (100%)
+Auth Api (Tests\Feature\AuthApi)
+ [x] Login exitoso genera token bearer
+ [x] Login fallido con clave invalida
+ [x] Acceso denegado sin token
+ [x] Consulta perfil con token valido
+ [x] Logout revoca token y bloquea reuso
 
-Time: 00:02.404, Memory: 32.00 MB
+Full Business Flow Integration (Tests\Feature\FullBusinessFlowIntegration)
+ [x] Flujo completo categorias crud y conflicto 409
+ [x] Flujo proveedores validacion y crud
+ [x] Movimientos atomicos kardex auditoria y alertas
+ [x] Recetas crud y preparacion atomica con descuento
+ [x] Lotes validacion fechas y baja de lote
+ [x] Usuarios crud rbac y autenticacion nueva cuenta
+ [x] Dashboard ubicaciones notificaciones y manejo controlado errores
 
-Detalle de pruebas ejecutadas:
-[PASS] Tests\Feature\AuthApiTest::test_login_exitoso_genera_token_bearer
-[PASS] Tests\Feature\AuthApiTest::test_login_fallido_con_clave_invalida
-[PASS] Tests\Feature\AuthApiTest::test_acceso_denegado_sin_token
-[PASS] Tests\Feature\AuthApiTest::test_consulta_perfil_con_token_valido
-[PASS] Tests\Feature\AuthApiTest::test_logout_revoca_token_y_bloquea_reuso
-[PASS] Tests\Feature\ProductCrudApiTest::test_validacion_campos_requeridos
-[PASS] Tests\Feature\ProductCrudApiTest::test_ciclo_crud_completo_producto
-[PASS] Tests\Feature\ProductCrudApiTest::test_proteccion_integridad_referencial_al_eliminar
-[PASS] Tests\Feature\RbacApiTest::test_empleado_puede_leer_pero_no_crear_productos
-[PASS] Tests\Feature\RbacApiTest::test_encargado_inventario_no_puede_eliminar_productos
-[PASS] Tests\Feature\RbacApiTest::test_administrador_tiene_permiso_para_eliminar
-[PASS] Tests\Unit\UserModelTest::test_usuario_verificacion_de_roles
-[PASS] Tests\Unit\UserModelTest::test_creacion_de_token_seguro
+Product Crud Api (Tests\Feature\ProductCrudApi)
+ [x] Validacion campos requeridos
+ [x] Ciclo crud completo producto
+ [x] Proteccion integridad referencial al eliminar
 
-OK (13 tests, 67 assertions)
+Rbac Api (Tests\Feature\RbacApi)
+ [x] Empleado puede leer pero no crear productos
+ [x] Encargado inventario no puede eliminar productos
+ [x] Administrador tiene permiso para eliminar
+
+User Model (Tests\Unit\UserModel)
+ [x] Usuario verificacion de roles
+ [x] Creacion de token seguro
+
+Web Frontend Integration (Tests\Feature\WebFrontendIntegration)
+ [x] Todas las vistas web cargan con recursos e integracion api
+ [x] Vistas contienen modales y formularios con validacion
+
+OK (22 tests, 219 assertions)

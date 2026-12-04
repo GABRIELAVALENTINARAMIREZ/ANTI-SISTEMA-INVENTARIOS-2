@@ -1,45 +1,35 @@
-# Plan de Aseguramiento de Calidad y Pruebas (QA) - Sprint 2
+# Plan de Aseguramiento de Calidad y Pruebas Funcionales - Sprint 4
 ## Sistema de Gestión de Inventarios GAMA (FastStock)
 
-**Líder de QA / Backend:** Equipo de Ingeniería GAMA  
-**Entorno de Ejecución:** Windows 10/11, PHP 8.2+ (XAMPP), MySQL 8.x / MariaDB  
-**Herramientas de Prueba:** PHPUnit 10.5, Invoke-RestMethod (PowerShell), Curl, Postman  
+**Versión:** 4.0 (Cierre Sprint 4)  
+**Entorno de Ejecución:** Windows 10/11, PHP 8.2.12 (XAMPP), MySQL / MariaDB 10.4, Laravel 10  
+**Herramientas:** PHPUnit 10.5, Laravel HTTP Tests, Inspección de Código & Validación HTTP en Vivo  
 
 ---
 
-## 1. Objetivos del Plan de Pruebas
-1. Garantizar la robustez, consistencia y seguridad de la API RESTful v1.
-2. Validar que la autenticación mediante tokens Bearer y el almacenamiento de credenciales cumplan con estándares de ciberseguridad (Bcrypt, SHA-256).
-3. Asegurar que las reglas de autorización por roles (RBAC) impidan de forma estricta accesos indebidos o escalamiento de privilegios.
-4. Verificar la integridad de los datos en todas las operaciones CRUD y flujos transaccionales de Kardex.
-5. Comprobar que los errores sean manejados de manera controlada y homogénea sin exponer datos de infraestructura (SQL Injection, stack traces).
+## 1. Objetivos de Pruebas Funcionales (Separados de Usabilidad)
+Las pruebas funcionales validan **exactitud técnica, persistencia, reglas de negocio y seguridad**:
+1. Autenticación Bearer, expiración/revocación y hash criptográfico (Bcrypt + SHA-256).
+2. Autorización RBAC estricta en endpoints (`Administrador`, `Encargado de inventario`, `Empleado`).
+3. Ciclos CRUD completos y validaciones servidor (`422`) e integridad referencial (`409`).
+4. Lógica transaccional de negocio: movimientos atómicos Kardex con rollback ante stock insuficiente, preparación de recetas con descuento FEFO en lotes, bajas de lotes, auditoría y alertas automáticas.
+5. Carga integral de todas las rutas web (`/`, `/login`, `/inventario`, `/categorias`, `/proveedores`, `/movimientos`, `/recetas`, `/lotes`, `/reportes`, `/usuarios`) y presencia de formularios, modales e integración JS (`/js/gama-api.js`).
 
 ---
 
-## 2. Alcance de las Pruebas
+## 2. Cobertura de Pruebas Automatizadas (22 Pruebas / 213 Aserciones)
 
-### 2.1 Enfoque de Pruebas Unitarias
-- Validación de métodos del modelo `User`: `tieneRol()`, `crearTokenApi()`, cifrado de tokens en base de datos.
-- Validación de métodos de expiración en `PersonalAccessToken`: `haExpirado()`.
-
-### 2.2 Enfoque de Pruebas de Integración y API (Feature Tests)
-- **Autenticación (`AuthApiTest`):**
-  - CP-AUTH-01: Login exitoso con emisión de token Bearer (200 OK).
-  - CP-AUTH-02: Rechazo de login con contraseña incorrecta (401 Unauthorized).
-  - CP-AUTH-03: Bloqueo de rutas protegidas sin cabecera Authorization (401 Unauthorized).
-  - CP-AUTH-04: Acceso exitoso a perfil con token válido (200 OK).
-  - CP-AUTH-05: Cierre de sesión y revocación atómica del token (200 OK y posterior 401 en reuso).
-- **Control de Acceso Basado en Roles (`RbacApiTest`):**
-  - CP-RBAC-01: El rol `Empleado` puede consultar productos pero recibe `403 Forbidden` al intentar crear un producto.
-  - CP-RBAC-02: El rol `Encargado de inventario` puede crear productos pero recibe `403 Forbidden` al intentar eliminar un producto.
-  - CP-RBAC-03: El rol `Administrador` cuenta con privilegios totales para eliminar entidades.
-- **Ciclo de Vida CRUD y Validación (`ProductCrudApiTest`):**
-  - CP-CRUD-01: Validación de campos requeridos y tipos de datos (422 Unprocessable Entity).
-  - CP-CRUD-02: Ciclo completo CREATE (201) -> READ (200) -> UPDATE (200) -> DELETE (200) -> READ AFTER DELETE (404).
-  - CP-CRUD-03: Protección de integridad referencial: rechazo de eliminación de productos con histórico de movimientos o lotes (409 Conflict).
+| Suite | Pruebas | Cobertura Principal |
+| :--- | :---: | :--- |
+| `AuthApiTest` | 5 | Login exitoso, rechazo clave inválida (401), acceso sin token (401), consulta perfil, logout con revocación |
+| `RbacApiTest` | 3 | Permisos diferenciados Empleado (403 crear), Encargado (403 eliminar), Administrador (200) |
+| `ProductCrudApiTest` | 3 | Validaciones 422, ciclo CRUD completo, protección 409 en productos con movimientos |
+| `FullBusinessFlowIntegrationTest` | 7 | CRUD Categorías + 409; CRUD Proveedores + validación email/NIT; Movimientos atómicos + rollback + auditoría + alertas; Recetas CRUD + preparación FEFO + rollback; Lotes fechas + baja; Usuarios CRUD + RBAC + login nueva cuenta; Dashboard, ubicaciones, auditoría y errores 404/405 controlados |
+| `WebFrontendIntegrationTest` | 2 | HTTP 200 en las 10 vistas web, inclusión de CSS/JS y verificación de modales/formularios |
+| `UserModelTest` | 2 | `tieneRol()` y almacenamiento SHA-256 en `personal_access_tokens` |
 
 ---
 
-## 3. Estrategia de Ejecución y Criterios de Aceptación
-- **Criterio de salida:** 100% de las pruebas automatizadas en PHPUnit deben pasar sin errores ni advertencias (`OK (13 tests, 67 assertions)`).
-- **Seguridad:** Ninguna consulta SQL debe presentar vulnerabilidades de inyección SQL ni filtrado de contraseñas en texto claro.
+## 3. Criterio de Aceptación Funcional
+- **100% de pruebas en PHPUnit aprobadas (`22 tests, 213 assertions`)** después de la última corrección aplicada.
+- Cero errores HTTP 500 o exposición de trazas SQL ante entradas maliciosas o rutas inexistentes.

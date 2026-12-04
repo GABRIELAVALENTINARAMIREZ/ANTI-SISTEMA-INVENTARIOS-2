@@ -28,6 +28,10 @@ tags:
     description: Control de caducidad y trazabilidad de lotes
   - name: Recetas
     description: Escandallos culinarios y descarga automática por preparación
+  - name: Usuarios
+    description: Administración de cuentas y roles RBAC (solo Administrador)
+  - name: Operación y Auditoría
+    description: Resumen de dashboard, ubicaciones, notificaciones y auditoría
 
 paths:
   /auth/login:
@@ -237,6 +241,104 @@ paths:
       responses:
         '201':
           description: Lote creado
+
+  /lotes/{id}/baja:
+    post:
+      tags: [Lotes]
+      summary: Dar de baja un lote (vencimiento o merma)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                descontar_stock: { type: boolean, default: true }
+                observacion: { type: string }
+      responses:
+        '200':
+          description: Lote dado de baja y merma registrada
+
+  /recetas/{id}/preparar:
+    post:
+      tags: [Recetas]
+      summary: Preparar porciones de una receta y descontar ingredientes atómicamente
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [porciones]
+              properties:
+                porciones: { type: integer, minimum: 1, example: 3 }
+                observacion: { type: string }
+      responses:
+        '200':
+          description: Ingredientes descontados y movimiento registrado
+        '422':
+          description: Stock insuficiente para alguno de los ingredientes
+
+  /dashboard/resumen:
+    get:
+      tags: [Operación y Auditoría]
+      summary: Obtener KPIs, alertas de stock, lotes próximos y movimientos recientes
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Resumen operativo del sistema
+
+  /notificaciones:
+    get:
+      tags: [Operación y Auditoría]
+      summary: Listar alertas de stock bajo y vencimientos
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Lista de notificaciones
+
+  /auditoria:
+    get:
+      tags: [Operación y Auditoría]
+      summary: Consultar bitácora de auditoría (Administrador y Encargado)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Registro paginado de auditoría
+
+  /usuarios:
+    get:
+      tags: [Usuarios]
+      summary: Listar cuentas de usuario (solo Administrador)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Lista de usuarios
+    post:
+      tags: [Usuarios]
+      summary: Crear usuario con hash Bcrypt (solo Administrador)
+      security:
+        - BearerAuth: []
+      responses:
+        '201':
+          description: Usuario creado
 
 components:
   securitySchemes:
