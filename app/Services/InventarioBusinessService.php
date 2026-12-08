@@ -107,33 +107,46 @@ class InventarioBusinessService
         return DB::transaction(function () use ($datos, $idUsuario) {
             $tipo = $datos['tipo'];
             $detalles = $datos['detalles'];
-            $totalCOP = 0;
-            $productosBloqueados = [];
 
-            foreach ($detalles as $idx => $item) {
-                $producto = Producto::lockForUpdate()->find($item['id_producto']);
+            $cantidadesPorProducto = collect($detalles)
+                ->groupBy(fn ($item) => (int) $item['id_producto'])
+                ->map(fn ($items) => (float) $items->sum('cantidad'));
+
+            $productos = Producto::whereIn('id_producto', $cantidadesPorProducto->keys())
+                ->orderBy('id_producto')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id_producto');
+
+            foreach ($cantidadesPorProducto as $idProducto => $cantidadSolicitada) {
+                $producto = $productos->get($idProducto);
                 if (!$producto) {
                     throw ValidationException::withMessages([
-                        "detalles.{$idx}.id_producto" => ['El producto seleccionado no existe.'],
+                        'detalles' => ['Uno de los productos seleccionados ya no está disponible.'],
                     ]);
                 }
 
+                if ($tipo === 'salida' && (float) $producto->cantidad < $cantidadSolicitada) {
+                    throw ValidationException::withMessages([
+                        'detalles' => [
+                            "Stock insuficiente para '{$producto->nombre}'. Disponible: {$producto->cantidad} {$producto->unidad_medida}, Solicitado: {$cantidadSolicitada}",
+                        ],
+                    ]);
+                }
+            }
+
+            $totalCOP = 0;
+            $lineasPreparadas = [];
+            foreach ($detalles as $item) {
+                $producto = $productos->get((int) $item['id_producto']);
                 $cantidad = (float) $item['cantidad'];
                 $costoUnitario = isset($item['costo_unitario'])
                     ? (float) $item['costo_unitario']
                     : (float) $producto->precio_compra;
 
-                if ($tipo === 'salida' && (float) $producto->cantidad < $cantidad) {
-                    throw ValidationException::withMessages([
-                        "detalles.{$idx}.cantidad" => [
-                            "Stock insuficiente para '{$producto->nombre}'. Disponible: {$producto->cantidad} {$producto->unidad_medida}, Solicitado: {$cantidad}.",
-                        ],
-                    ]);
-                }
-
                 $totalCOP += $cantidad * $costoUnitario;
-                $productosBloqueados[$idx] = [
-                    'modelo' => $producto,
+                $lineasPreparadas[] = [
+                    'id_producto' => $producto->id_producto,
                     'cantidad' => $cantidad,
                     'costo_unitario' => $costoUnitario,
                 ];
@@ -149,27 +162,23 @@ class InventarioBusinessService
                 'fecha' => now(),
             ]);
 
+            foreach ($lineasPreparadas as $linea) {
+                $movimiento->detalles()->create($linea);
+            }
+
             $resumenItems = [];
-            foreach ($productosBloqueados as $entrada) {
+            foreach ($cantidadesPorProducto as $idProducto => $cantidadTotal) {
                 /** @var Producto $producto */
-                $producto = $entrada['modelo'];
-                $cantidad = $entrada['cantidad'];
-
-                $movimiento->detalles()->create([
-                    'id_producto' => $producto->id_producto,
-                    'cantidad' => $cantidad,
-                    'costo_unitario' => $entrada['costo_unitario'],
-                ]);
-
+                $producto = $productos->get($idProducto);
                 if ($tipo === 'entrada') {
-                    $producto->increment('cantidad', $cantidad);
+                    $producto->increment('cantidad', $cantidadTotal);
                 } else {
-                    $producto->decrement('cantidad', $cantidad);
+                    $producto->decrement('cantidad', $cantidadTotal);
                 }
 
                 $producto->refresh();
                 $this->verificarAlertasStock($producto);
-                $resumenItems[] = "{$cantidad} {$producto->unidad_medida} de {$producto->nombre}";
+                $resumenItems[] = "{$cantidadTotal} {$producto->unidad_medida} de {$producto->nombre}";
             }
 
             $accion = $tipo === 'entrada' ? 'REGISTRAR_ENTRADA' : 'REGISTRAR_SALIDA';

@@ -365,15 +365,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const valid = GamaValidation.validateForm(form, () => {
             if (!rows.length) return { _general: 'Debe agregar al menos un producto al movimiento.' };
+            const acumulados = {};
             for (const tr of rows) {
                 const sel = tr.querySelector('.mov-prod-select');
                 const cant = Number(tr.querySelector('.mov-cant-input').value || 0);
                 if (!sel.value) return { _general: 'Seleccione el producto en todas las filas.' };
                 if (cant <= 0) return { _general: 'Todas las cantidades deben ser mayores a cero.' };
                 if (tipo === 'salida') {
+                    const pid = sel.value;
+                    acumulados[pid] = (acumulados[pid] || 0) + cant;
                     const stockDisp = Number(sel.selectedOptions[0]?.dataset?.stock || 0);
-                    if (cant > stockDisp) {
-                        return { _general: `Stock insuficiente para el producto seleccionado (Disponible: ${stockDisp}, Solicitado: ${cant}).` };
+                    if (acumulados[pid] > stockDisp) {
+                        return { _general: `Stock insuficiente para el producto seleccionado (Disponible: ${stockDisp}, Solicitado acumulado: ${acumulados[pid]}).` };
                     }
                 }
             }

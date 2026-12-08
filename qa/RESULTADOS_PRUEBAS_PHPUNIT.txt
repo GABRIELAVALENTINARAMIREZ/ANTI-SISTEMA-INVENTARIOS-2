@@ -19,6 +19,12 @@ Full Business Flow Integration (Tests\Feature\FullBusinessFlowIntegration)
  [x] Usuarios crud rbac y autenticacion nueva cuenta
  [x] Dashboard ubicaciones notificaciones y manejo controlado errores
 
+Movement Api (Tests\Feature\MovementApi)
+ [x] Registra entrada y suma todos los detalles del producto
+ [x] Rechaza salidas duplicadas que superan el stock y no guarda movimiento
+ [x] Registra salida y descuenta existencias
+ [x] Rechaza cantidades cero o negativas
+
 Product Crud Api (Tests\Feature\ProductCrudApi)
  [x] Validacion campos requeridos
  [x] Ciclo crud completo producto
@@ -37,4 +43,4 @@ Web Frontend Integration (Tests\Feature\WebFrontendIntegration)
  [x] Todas las vistas web cargan con recursos e integracion api
  [x] Vistas contienen modales y formularios con validacion
 
-OK (22 tests, 219 assertions)
+OK (26 tests, 240 assertions)
