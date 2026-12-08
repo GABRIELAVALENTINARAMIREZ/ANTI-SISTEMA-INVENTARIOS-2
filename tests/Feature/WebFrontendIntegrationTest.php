@@ -49,6 +49,14 @@ class WebFrontendIntegrationTest extends TestCase
         $this->get('/usuarios')->assertSee('usuarioModal')->assertSee('usuarioForm')->assertSee('usuariosRbacNotice');
         $this->get('/reportes')->assertSee('reabastecerModal')->assertSee('reabastecerForm');
 
+        // Verificar módulos de inicio de sesión, registro y recuperación de contraseña en /login
+        $this->get('/login')
+            ->assertSee('gamaPageLoginForm')
+            ->assertSee('gamaRegisterForm')
+            ->assertSee('gamaForgotForm')
+            ->assertSee('gamaResetForm')
+            ->assertSee('data-toggle-password', false);
+
         // Verificar que la barra lateral móvil no inicia abierta por defecto (BUG-01 corregido)
         $this->get('/')->assertSee('sidebar collapse"', false)->assertDontSee('sidebar collapse show', false);
     }

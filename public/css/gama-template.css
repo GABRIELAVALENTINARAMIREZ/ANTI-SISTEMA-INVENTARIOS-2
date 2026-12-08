@@ -481,9 +481,56 @@ h1, h2, h3, h4, .masthead-title, .display-num {
 .auth-hero-image {
     object-fit: cover;
     height: 100%;
-    min-height: 440px;
+    min-height: 500px;
     width: 100%;
     border-radius: 0 !important;
+}
+
+.auth-tabs-bar {
+    display: flex;
+    border: 1px solid var(--gama-border-hairline);
+    background-color: var(--gama-bg-canvas);
+    padding: 4px;
+    gap: 4px;
+    border-radius: var(--radius-buttons);
+}
+
+.auth-tab-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--gama-text-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 8px 10px;
+    border-radius: var(--radius-buttons);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.auth-tab-btn:hover {
+    color: var(--gama-dark);
+}
+
+.auth-tab-btn.active {
+    background-color: var(--gama-dark);
+    color: #ffffff;
+}
+
+.pwd-rule {
+    font-size: 11px;
+    color: var(--gama-text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.pwd-rule.valid {
+    color: var(--gama-success);
+    font-weight: 600;
 }
 
 /* 13. RESPONSIVIDAD Y AJUSTES MÓVILES */

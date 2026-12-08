@@ -35,6 +35,9 @@
 | Módulo | Método | Endpoint | Roles Autorizados | Descripción |
 | :--- | :---: | :--- | :--- | :--- |
 | **Auth** | `POST` | `/auth/login` | Público | Autentica credenciales y emite token Bearer. |
+| **Auth** | `POST` | `/auth/register` | Público | Registra nueva cuenta operativa (rol `Empleado`) y emite token. |
+| **Auth** | `POST` | `/auth/forgot-password` | Público | Genera código temporal de recuperación (SHA-256). |
+| **Auth** | `POST` | `/auth/reset-password` | Público | Restablece contraseña validando código y revoca tokens previos. |
 | **Auth** | `POST` | `/auth/logout` | Todos (Autenticado) | Revoca el token en uso. |
 | **Auth** | `GET` | `/auth/perfil` | Todos (Autenticado) | Retorna información del usuario y su rol. |
 | **Productos** | `GET` | `/productos` | Todos | Listado con filtros y paginación. |

@@ -17,11 +17,11 @@ Las pruebas funcionales validan **exactitud técnica, persistencia, reglas de ne
 
 ---
 
-## 2. Cobertura de Pruebas Automatizadas (26 Pruebas / 240 Aserciones)
+## 2. Cobertura de Pruebas Automatizadas (28 Pruebas / 273 Aserciones)
 
 | Suite | Pruebas | Cobertura Principal |
 | :--- | :---: | :--- |
-| `AuthApiTest` | 5 | Login exitoso, rechazo clave inválida (401), acceso sin token (401), consulta perfil, logout con revocación |
+| `AuthApiTest` | 7 | Login exitoso, rechazo clave inválida (401), acceso sin token (401), consulta perfil, logout con revocación, registro público con política segura y flujo completo de recuperación/restablecimiento de contraseña |
 | `RbacApiTest` | 3 | Permisos diferenciados Empleado (403 crear), Encargado (403 eliminar), Administrador (200) |
 | `ProductCrudApiTest` | 3 | Validaciones 422, ciclo CRUD completo, protección 409 en productos con movimientos |
 | `MovementApiTest` | 4 | Entradas múltiples por producto, rechazo salidas duplicadas superando stock, descuentos decimales, cantidades `<= 0` |
@@ -32,5 +32,5 @@ Las pruebas funcionales validan **exactitud técnica, persistencia, reglas de ne
 ---
 
 ## 3. Criterio de Aceptación Funcional
-- **100% de pruebas en PHPUnit aprobadas (`26 tests, 240 assertions`)** después de la última corrección aplicada.
+- **100% de pruebas en PHPUnit aprobadas (`28 tests, 273 assertions`)** después de la última corrección aplicada.
 - Cero errores HTTP 500 o exposición de trazas SQL ante entradas maliciosas o rutas inexistentes.

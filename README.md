@@ -68,7 +68,7 @@ Crea la base de datos `sistema_inventarios` si aún no existe:
 Abre en tu navegador: [http://localhost:8000](http://localhost:8000).
 
 ### 8. Ejecutar la Suite de Pruebas Automatizadas (PHPUnit)
-El proyecto cuenta con una suite completa de pruebas unitarias, funcionales y de integración full-stack (26 pruebas, 240 aserciones) que validan autenticación, RBAC, validaciones de entrada, flujo completo de negocio (Kardex, movimientos múltiples, recetas FEFO, bajas de lote, auditoría, usuarios) e interfaces web:
+El proyecto cuenta con una suite completa de pruebas unitarias, funcionales y de integración full-stack (28 pruebas, 273 aserciones) que validan autenticación, registro público, recuperación de contraseña, RBAC, validaciones de entrada, flujo completo de negocio (Kardex, movimientos múltiples, recetas FEFO, bajas de lote, auditoría, usuarios) e interfaces web:
 ```powershell
 & "C:\xampp\php\php.exe" vendor\bin\phpunit --testdox
 ```

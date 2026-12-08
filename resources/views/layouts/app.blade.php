@@ -181,9 +181,27 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Contraseña *</label>
-                        <input type="password" name="password" class="form-control" required minlength="4" placeholder="••••••••">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label mb-0">Contraseña *</label>
+                            <a href="{{ route('login', ['tab' => 'recover']) }}" class="text-decoration-none fw-semibold" style="font-size: 11px; color: var(--gama-dark);">
+                                ¿Olvidaste tu contraseña?
+                            </a>
+                        </div>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-key"></i></span>
+                            <input type="password" name="password" class="form-control" required minlength="4" placeholder="••••••••">
+                            <button type="button" class="btn btn-outline-secondary" data-toggle-password aria-label="Mostrar contraseña" style="border-color: var(--gama-border-subtle); border-left: none;">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
                         <div class="invalid-feedback"></div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-3" style="font-size: 12px;">
+                        <span class="text-muted">¿Aún no tienes cuenta operativa?</span>
+                        <a href="{{ route('login', ['tab' => 'register']) }}" class="fw-bold text-decoration-none" style="color: var(--gama-primary);">
+                            <i class="bi bi-person-plus me-1"></i>Crear cuenta nueva
+                        </a>
                     </div>
 
                     <div class="border-top pt-3 mt-3" style="border-color: var(--gama-border-hairline) !important;">

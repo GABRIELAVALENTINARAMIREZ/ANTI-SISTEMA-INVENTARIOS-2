@@ -24,9 +24,12 @@ use App\Http\Controllers\Api\V1\UsuarioApiController;
 Route::prefix('v1')->group(function () {
 
     // =========================================================================
-    // 1. RUTAS PÚBLICAS (AUTENTICACIÓN)
+    // 1. RUTAS PÚBLICAS (AUTENTICACIÓN, REGISTRO Y RECUPERACIÓN)
     // =========================================================================
     Route::post('/auth/login', [AuthController::class, 'login']);
+    Route::post('/auth/register', [AuthController::class, 'register']);
+    Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
+    Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
 
     // =========================================================================
     // 2. RUTAS PROTEGIDAS MEDIANTE TOKEN BEARER (auth.api)

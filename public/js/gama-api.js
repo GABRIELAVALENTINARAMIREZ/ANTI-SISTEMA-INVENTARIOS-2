@@ -510,9 +510,24 @@
         }
     };
 
-    // Inicialización global del modal de login y estado de sesión
+    // Inicialización global del modal de login, toggle de contraseñas y estado de sesión
     document.addEventListener('DOMContentLoaded', () => {
         GamaAuth.syncSession();
+
+        document.addEventListener('click', (e) => {
+            const toggleBtn = e.target.closest('[data-toggle-password]');
+            if (!toggleBtn) return;
+            const group = toggleBtn.closest('.input-group');
+            const input = group ? group.querySelector('input') : null;
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            const icon = toggleBtn.querySelector('i');
+            if (icon) {
+                icon.className = isHidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+            }
+            toggleBtn.setAttribute('aria-label', isHidden ? 'Ocultar contraseña' : 'Mostrar contraseña');
+        });
 
         const modalForm = document.getElementById('gamaModalLoginForm');
         if (modalForm) {
